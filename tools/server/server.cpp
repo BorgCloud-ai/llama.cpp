@@ -12,6 +12,8 @@
 #include <signal.h>
 #include <thread> // for std::thread::hardware_concurrency
 
+#include "server-entry.h"
+
 #if defined(_WIN32)
 #include <windows.h>
 #endif
@@ -66,7 +68,7 @@ static server_http_context::handler_t ex_wrapper(server_http_context::handler_t 
     };
 }
 
-int main(int argc, char ** argv) {
+int llama_server_main(int argc, char ** argv) {
     // own arguments required by this example
     common_params params;
 
@@ -264,6 +266,13 @@ int main(int argc, char ** argv) {
     }
 
     // TODO: refactor in common/console
+    // Note: when building/using llama-server as a DLL, installing process-global signal handlers
+    // may not be desirable for the host application. If needed, set:
+    //   LLAMA_SERVER_NO_SIGNAL_HANDLERS=1
+    const char * no_signal_handlers_env = std::getenv("LLAMA_SERVER_NO_SIGNAL_HANDLERS");
+    const bool install_signal_handlers = !(no_signal_handlers_env && no_signal_handlers_env[0] && no_signal_handlers_env[0] != '0');
+
+    if (install_signal_handlers) {
 #if defined (__unix__) || (defined (__APPLE__) && defined (__MACH__))
     struct sigaction sigint_action;
     sigint_action.sa_handler = signal_handler;
@@ -277,6 +286,7 @@ int main(int argc, char ** argv) {
     };
     SetConsoleCtrlHandler(reinterpret_cast<PHANDLER_ROUTINE>(console_ctrl_handler), true);
 #endif
+    }
 
     if (is_router_server) {
         LOG_INF("%s: router server is listening on %s\n", __func__, ctx_http.listening_address.c_str());

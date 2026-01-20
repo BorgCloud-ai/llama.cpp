@@ -56,7 +56,10 @@ foreach(asset ${PUBLIC_ASSETS})
     set_source_files_properties(${output} PROPERTIES GENERATED TRUE)
 endforeach()
 
-add_executable(${TARGET} ${TARGET_SRCS})
+add_executable(${TARGET}
+    ${TARGET_SRCS}
+    server-main.cpp
+)
 install(TARGETS ${TARGET} RUNTIME)
 
 target_include_directories(${TARGET} PRIVATE ../mtmd)
@@ -68,3 +71,24 @@ if (WIN32)
 endif()
 
 target_compile_features(${TARGET} PRIVATE cxx_std_17)
+
+# llama-server DLL (Windows only)
+if (WIN32)
+    set(TARGET_SHARED llama-server-shared)
+
+    add_library(${TARGET_SHARED} SHARED
+        ${TARGET_SRCS}
+        server-dll.cpp
+    )
+
+    set_target_properties(${TARGET_SHARED} PROPERTIES OUTPUT_NAME llama-server)
+    install(TARGETS ${TARGET_SHARED} RUNTIME LIBRARY ARCHIVE)
+
+    target_include_directories(${TARGET_SHARED} PRIVATE ../mtmd)
+    target_include_directories(${TARGET_SHARED} PRIVATE ${CMAKE_SOURCE_DIR})
+    target_link_libraries(${TARGET_SHARED} PRIVATE server-context PUBLIC common cpp-httplib ${CMAKE_THREAD_LIBS_INIT})
+
+    target_compile_features(${TARGET_SHARED} PRIVATE cxx_std_17)
+
+    target_link_libraries(${TARGET_SHARED} PRIVATE ws2_32)
+endif()
